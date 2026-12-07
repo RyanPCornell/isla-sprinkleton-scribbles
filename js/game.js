@@ -342,13 +342,22 @@ window.GAME = (function () {
     cam.position.copy(camPos); cam.lookAt(camLook);
   }
 
+  // a pickup spot that ended up inside a house, a wall or off the walkable ground moves to the nearest open ground
+  function reach(s) {
+    if (!W.blocked(s[0], s[1], 0.7)) return s;
+    for (var r = 0.5; r <= 16; r += 0.5) for (var a = 0; a < 24; a++) {
+      var x = s[0] + Math.cos(a / 24 * Math.PI * 2) * r, z = s[1] + Math.sin(a / 24 * Math.PI * 2) * r;
+      if (!W.blocked(x, z, 0.7)) return [x, z];
+    }
+    return s;
+  }
   // ---------------------------------------------------------------- loose letters (threads with letters on them)
   function buildLetters() {
     letters.forEach(function (L) { W.scene.remove(L.g); }); letters = [];
     if (beacon) { W.scene.remove(beacon); beacon = null; }
     WD.letters.split("").forEach(function (ch, i) {
       if (P.letters.indexOf(i) >= 0) return;
-      var s = W.letterSpots[i], y = W.heightAt(s[0], s[1]);
+      var s = reach(W.letterSpots[i]), y = W.heightAt(s[0], s[1]);
       var g = new T.Group(); g.position.set(s[0], y, s[1]);
       var spr = C.letterSprite(ch, "#ffe68a", 1.5); spr.position.y = 1.7; g.add(spr);
       var glow = C.glowSprite(WD.color, 3.2, 0.7); glow.position.y = 1.7; g.add(glow);
@@ -407,7 +416,7 @@ window.GAME = (function () {
     if (hatItem) { W.scene.remove(hatItem); hatItem = null; }
     var h = CAST.HATS.filter(function (x) { return x.world === WD.id; })[0];
     if (!h || !W.hatSpot || P.hats.indexOf(h.id) >= 0) return;
-    var g = new T.Group(), s = W.hatSpot; g.position.set(s[0], W.heightAt(s[0], s[1]), s[1]);
+    var g = new T.Group(), s = reach(W.hatSpot); g.position.set(s[0], W.heightAt(s[0], s[1]), s[1]);
     var hm = CAST.buildHat(h.id); hm.position.y = 0.6; hm.scale.setScalar(1.3); g.add(hm);
     var gl = C.glowSprite("#ff7ab8", 2.4, 0.55); gl.position.y = 1; g.add(gl);
     g.userData = { hat: h, hm: hm };
@@ -459,7 +468,7 @@ window.GAME = (function () {
       var q = STORY.QUESTS[id]; if (q.world !== WD.id || questState(id) !== "active") return;
       q.spots.forEach(function (sp, k) {
         if (questGot(id).indexOf(k) >= 0) return;
-        var look = QITEM[q.item] || ["#ffffff", 0.2], g = new T.Group(); g.position.set(sp[0], W.heightAt(sp[0], sp[1]), sp[1]);
+        sp = reach(sp); var look = QITEM[q.item] || ["#ffffff", 0.2], g = new T.Group(); g.position.set(sp[0], W.heightAt(sp[0], sp[1]), sp[1]);
         var m = C.mesh(q.item === "kite" ? new T.OctahedronGeometry(look[1], 0) : q.item === "page" || q.item === "flag" ? new T.BoxGeometry(look[1], look[1] * 1.3, 0.03) : q.item === "sack" ? new T.CylinderGeometry(look[1] * 0.8, look[1], look[1] * 1.6, 10) : C.sphere(look[1], 14, 10), C.std(look[0], { r: 0.5, e: look[0], ei: 0.15 }));
         m.position.y = 0.6; g.add(m);
         var gl = C.glowSprite(look[0], 1.6, 0.55); gl.position.y = 0.6; g.add(gl);
