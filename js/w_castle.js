@@ -419,6 +419,74 @@ KIT.register("castle", function () {
     done: function () { grudge.visible = true; calmGrudge(1); gP.pages.forEach(function (p) { p.visible = false; }); },
   });
 
+  // ======================================================================== B2. the hall of grumpy portraits (inside the west wall)
+  // Mischa's old grudge paintings. Every word repaints one with colour and a smile.
+  var SUBJ = ["cat", "cloud", "frog", "marsh", "star", "bat", "toaster", "cake", "duck", "hamster", "sun", "moon"];
+  function portraitTex(q, happy) {
+    return C.canvasTex(256, 320, function (g, w, h) {
+      var bg = happy ? ["#ffd0e4", "#c8ecff", "#fff0b0", "#d8ccff", "#c8f0c8", "#ffd8b8"][q % 6] : "#8a8698";
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      var cx = w / 2, cy = h * 0.5, R2 = 78, face = happy ? ["#ffb070", "#ffffff", "#7ad870", "#fff4ec", "#ffd84a", "#a87aff", "#c8c8d8", "#ff9ac8", "#ffe86a", "#ffc8a0", "#ffb84a", "#f4f0ff"][q] : "#5a5668";
+      var kind = SUBJ[q];
+      g.fillStyle = face; g.strokeStyle = "#2a2638"; g.lineWidth = 6;
+      if (kind === "toaster" || kind === "cake") { g.beginPath(); g.rect(cx - 80, cy - 60, 160, 130); g.fill(); g.stroke(); }
+      else if (kind === "star") { g.beginPath(); for (var a = 0; a < 10; a++) { var rr = a % 2 ? 40 : 92, an = a / 10 * Math.PI * 2 - Math.PI / 2; g.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); } g.closePath(); g.fill(); g.stroke(); }
+      else { g.beginPath(); g.arc(cx, cy, R2, 0, Math.PI * 2); g.fill(); g.stroke(); }
+      if (kind === "cat" || kind === "bat" || kind === "hamster") { [-1, 1].forEach(function (s2) { g.beginPath(); g.moveTo(cx + s2 * 30, cy - 66); g.lineTo(cx + s2 * 70, cy - 112); g.lineTo(cx + s2 * 74, cy - 40); g.closePath(); g.fill(); g.stroke(); }); }
+      g.fillStyle = "#2a2638";
+      [-1, 1].forEach(function (s2) { g.beginPath(); g.arc(cx + s2 * 28, cy - 12, 9, 0, Math.PI * 2); g.fill(); g.lineWidth = 6; g.beginPath(); if (happy) { g.moveTo(cx + s2 * 14, cy - 34); g.quadraticCurveTo(cx + s2 * 28, cy - 44, cx + s2 * 42, cy - 34); } else { g.moveTo(cx + s2 * 12, cy - 40); g.lineTo(cx + s2 * 44, cy - 28); } g.stroke(); });
+      g.lineWidth = 7; g.beginPath(); if (happy) g.arc(cx, cy + 14, 30, 0.15 * Math.PI, 0.85 * Math.PI); else g.arc(cx, cy + 52, 28, 1.2 * Math.PI, 1.8 * Math.PI); g.stroke();
+      if (happy) { g.fillStyle = "rgba(255,120,160,0.45)"; [-1, 1].forEach(function (s2) { g.beginPath(); g.arc(cx + s2 * 52, cy + 14, 14, 0, Math.PI * 2); g.fill(); }); }
+      else { g.strokeStyle = "rgba(40,36,56,0.55)"; g.lineWidth = 3; for (var sc2 = 0; sc2 < 9; sc2++) { g.beginPath(); g.moveTo(Math.random() * w, Math.random() * h); g.lineTo(Math.random() * w, Math.random() * h); g.stroke(); } }
+    });
+  }
+  var hall = new T.Group(); scene.add(hall);
+  var frameM = std("#c89a4a", { m: 0.5, r: 0.35 });
+  var portraits = [];
+  for (k = 0; k < 12; k++) {
+    var pcol = k % 6, prow = Math.floor(k / 6), pz = -17.6 - pcol * 3.0, py = prow ? 4.15 : 1.95;
+    var pf = new T.Group(); pf.position.set(-14.15, py, pz); pf.rotation.y = H; hall.add(pf);
+    pf.add(mesh(new T.BoxGeometry(1.7, 2.1, 0.14), frameM, 0, 0, -0.04));
+    var sad = new T.MeshStandardMaterial({ map: portraitTex(k, false), roughness: 0.9 });
+    var glad = new T.MeshStandardMaterial({ map: portraitTex(k, true), roughness: 0.8, transparent: true, opacity: 0, emissive: "#ffffff", emissiveIntensity: 0.05 });
+    pf.add(mesh(new T.PlaneGeometry(1.4, 1.8), sad, 0, 0, 0.04));
+    var gp = mesh(new T.PlaneGeometry(1.4, 1.8), glad, 0, 0, 0.05); pf.add(gp);
+    portraits.push({ g: pf, glad: glad });
+  }
+  var PORDER = [0, 6, 1, 7, 2, 8, 3, 9, 4, 10, 5, 11];
+  function paintPortrait(p, kk) { p.glad.opacity = kk; }
+  var brush = new T.Group(); brush.add(mesh(new T.CylinderGeometry(0.05, 0.05, 1.0, 8), std("#a8784a"), 0, 0, 0)); var bristle = mesh(new T.ConeGeometry(0.11, 0.3, 10), std("#ff7ab8"), 0, -0.6, 0); bristle.rotation.x = Math.PI; brush.add(bristle); brush.visible = false; scene.add(brush);
+  var stB2 = K.stage(W, {
+    at: [-8.6, -25.4], face: [-14, 3, -25.4], cam: [-3.0, 4.4, -23.4, -14.1, 3.0, -25.8],
+    target: function (q) { return portraits[PORDER[q % 12]].g.position.clone().add(V(0.4, 0, 0)); },
+    hit: function (i) {
+      var p = portraits[PORDER[(i - 1) % 12]], at = p.g.position.clone().add(V(0.5, 0, 0)); brush.visible = true; AUDIO.sfx("splash");
+      return tw(0.9, function (u) { brush.position.set(at.x + 0.2, at.y + Math.sin(u * Math.PI * 4) * 0.6, at.z + Math.cos(u * Math.PI * 4) * 0.5); brush.rotation.z = -0.6 + Math.sin(u * 20) * 0.3; paintPortrait(p, C.easeOut(u)); })
+        .then(function () { brush.visible = false; AUDIO.sfx("giggle"); C.burst(scene, at, { color: S.BRIGHT[i % 8], n: 50, speed: 4 }); });
+    },
+    win: function () { AUDIO.sfx("fanfare"); return wait(1.0); },
+    reset: function () { portraits.forEach(function (p) { paintPortrait(p, 0); }); },
+    done: function () { portraits.forEach(function (p) { paintPortrait(p, 1); }); },
+  });
+
+  // ======================================================================== C2. the tower stairs (a candy spiral up to the keep)
+  var STAIR = V(6.2, 0, -30.2), steps = [];
+  for (k = 0; k < 12; k++) {
+    var sa = 0.35 - k / 11 * Math.PI * 1.15, sr = 5.4;
+    var stp = new T.Group(); stp.position.set(STAIR.x + Math.cos(sa) * sr, 0.45 + k * 0.5, STAIR.z + Math.sin(sa) * sr); stp.rotation.y = -sa; scene.add(stp);
+    stp.add(mesh(new T.BoxGeometry(1.0, 0.3, 2.3), new T.MeshStandardMaterial({ map: S.stripes(S.BRIGHT[k % 8], "#fff4f8", 8, true), roughness: 0.5 }), 0, 0, 0));
+    stp.add(mesh(new T.BoxGeometry(1.05, 0.1, 2.35), std("#fff4f8", { r: 0.4 }), 0, 0.19, 0));
+    var sgl = C.glowSprite(S.BRIGHT[k % 8], 2.2, 0.35); sgl.position.y = -0.4; stp.add(sgl);
+    stp.userData.y0 = stp.position.y; steps.push(stp);
+  }
+  var topDoor = mesh(new T.PlaneGeometry(1.6, 2.2), new T.MeshBasicMaterial({ color: "#ffe48a", transparent: true, opacity: 0 }), KEEP.x + 2.2, 7.2, KEEP.z + 3.6); scene.add(topDoor);
+  var stC2 = K.reveal(W, {
+    items: steps, at: [1.6, -19.6], face: [6, 4.5, -30], cam: [-11.5, 6.5, -16.5, 6.2, 7.5, -31], lift: 0.4, sfx: "place", color: "#ffe8f4",
+    on: function (it, kk) { it.visible = true; it.scale.setScalar(Math.max(0.001, C.easeOut(kk))); it.position.y = it.userData.y0 - (1 - C.easeOut(kk)) * 1.5; },
+    win: function () { AUDIO.sfx("fanfare"); return tw(1.0, function (u) { topDoor.material.opacity = u * 0.85; }).then(function () { return wait(0.4); }); },
+    reset: function () { topDoor.material.opacity = 0; }, done: function () { topDoor.material.opacity = 0.85; },
+  });
+
   // ---- after the Grudge is calm, the whole land blooms (the "calm" cutscene drives this)
   var TIMES = {
     gray: { top: "#3e3a4e", mid: "#7a7690", bot: "#aaa6b8", stars: 0, hemi: 0.62, sunI: 0.8, sunC: "#f0ecff", fog: "#8e8a9c", sunSize: 0.6, lamps: 0 },
@@ -429,15 +497,17 @@ KIT.register("castle", function () {
     stormClouds.forEach(function (c) { c.traverse(function (o) { if (o.material && o.material.color) o.material.color.set(kk > 0.5 ? "#fff4fa" : "#6a667c"); }); });
     K.retime(W, kk > 0.5 ? TIMES.calm : TIMES.gray);
   }
+  // stages: 0 disguise, 1 sneak, 2 portraits, 3 swarm, 4 stairs, 5 the Grand Grudge
   function setStage(s) {
-    wear(); showPieces(s >= 1 && s <= 2 ? 12 : 0);
+    wear(); showPieces(s >= 1 && s <= 4 ? 12 : 0);
     setBridge(s >= 1 ? 1 : 0);
     guards.forEach(function (g) { g.visible = s <= 1; });
-    swarm.forEach(function (sc) { sc.visible = s === 2 && !sc.userData.gone; }); shaker.visible = s === 2;
-    grudge.visible = s >= 3; if (s < 3) calmGrudge(0);
+    swarm.forEach(function (sc) { sc.visible = s === 3 && !sc.userData.gone; }); shaker.visible = s === 3;
+    steps.forEach(function (st) { if (s !== 4) st.visible = false; }); topDoor.visible = s === 4;
+    grudge.visible = s >= 5; if (s < 5) calmGrudge(0);
     setColor(0);
   }
-  W.stages = [stA, stB, stC, stD];
+  W.stages = [stA, stB, stB2, stC, stC2, stD];
   W.spawn = { x: 0, z: 22, face: Math.PI };
   W.letterSpots = [[-14, 12], [16, 8], [-24, -2], [26, 18], [-8, 24], [10, 26], [-28, 20]];
   W.hatSpot = [8, 2];

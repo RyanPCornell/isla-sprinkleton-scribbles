@@ -55,14 +55,21 @@
     "eponymous","salicylic acid","gloucester","bogong moth","presbyterian","stomatopods","prosciutto","yakuza","sierra leone","frankincense",
     "chitinous","krio","vibrissae","solenodon","trichobothria","addis ababa","bildungsroman","lactobacillus","cappadocia","spes phthisica",
   ];
+  // The 2027 district list (js/block.js) joins the school list: the first 450 stay
+  // as they were, and the block words follow with their own tiers.
+  var B = window.BLOCK || { one: [], two: [], three: [], alts: {} };
+  var TIER = {};
+  W.forEach(function (w, i) { TIER[w] = i < 150 ? "one" : i < 300 ? "two" : "three"; });
+  ["one", "two", "three"].forEach(function (k) { B[k].forEach(function (w) { if (!TIER[w]) { TIER[w] = k; W.push(w); } }); });
   window.WORDS = W;
-  window.TIERS = { one: W.slice(0, 150), two: W.slice(150, 300), three: W.slice(300, 450) };
+  window.TIERS = { one: W.filter(function (w) { return TIER[w] === "one"; }), two: W.filter(function (w) { return TIER[w] === "two"; }), three: W.filter(function (w) { return TIER[w] === "three"; }) };
   window.TIER_NAMES = { one: "One Bee", two: "Two Bee", three: "Three Bee" };
-  window.tierOf = function (w) { var i = W.indexOf(w); return i < 150 ? "one" : i < 300 ? "two" : "three"; };
+  window.tierOf = function (w) { return TIER[w] || "two"; };
 
   // Alternate spellings the list also accepts ("OR …"; ** preferred, * British)
   var ALTS = { brazier: ["brasier"], glycerin: ["glycerine"], kerosene: ["kerosine"],
     fertilizer: ["fertiliser"], materialize: ["materialise"], odorant: ["odourant"] };
+  Object.keys(B.alts || {}).forEach(function (w) { ALTS[w] = (ALTS[w] || []).concat(B.alts[w]); });
   function plain(w) {
     return String(w).normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
   }

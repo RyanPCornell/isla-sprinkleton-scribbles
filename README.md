@@ -28,14 +28,25 @@ At Grudge Castle she disguises Mischa, sneaks past the guards and turns the Scri
 | 4 | The Cloud Kennel | The Cloud Race · The Rainbow Bridge · Cloud Sculptures |
 | 5 | The Sprinkleton Cup | Penalty Kicks · Mini Golf Around the World · The Tug of War |
 | 6 | Slumber Hill | Wake Up, Snooze! · The Cocoa Balloon · The Balloon Ride |
-| 7 | The Starlight Twins | Connect the Constellations · The Star Choir |
-| 8 | Grudge Castle | The Disguise · Sneaking Past the Guards · The Scribbler Swarm · The Grand Grudge |
-| Finale | The Rainbow Jubilee | Mischa's Last Page · The Fireworks Finale |
+| 7 | The Starlight Twins | Connect the Constellations · The Planet Parade · Catch the Falling Wishes · The Star Choir |
+| 8 | Grudge Castle | The Disguise · Sneaking Past the Guards · The Hall of Grumpy Portraits · The Scribbler Swarm · The Tower Stairs · The Grand Grudge |
+| Finale | The Rainbow Jubilee | Mischa's Last Page · The Rainbow Parade · The Sky Lanterns · The Fireworks Finale |
 
 Side quests: Ferdinand's Fishing Floats, The Mayor's Sprinkle Jars, Tulip's Runaway Kites, Coach Clover's Lost Balls and Snooze's Lost Slippers.
 
 ## Words
 `tools/plan.py` gives every Two Bee and Three Bee word exactly one place in the game, plus some One Bee words. A word's place is either a challenge (12 words) or a story beat (one word spelled inside a scene). The script writes `js/plan.js` and reports any word that is missing or used twice. Bee words in the story text are bold and slightly larger.
+
+### The 2027 district list (block 1)
+From Slumber Hill on, the game spells **block 1 of the 2027 District Spelling Bee list**: 400 words (100 One Bee, 200 Two Bee, 100 Three Bee) from `/Web Apps/_bee-words-2027/game_01.txt`, stored in `js/block.js` with clues in `js/clues2.js`.
+- The 19 story beats from Slumber Hill to the end each spell one block word.
+- So do the Slumber Hill side quest and its favor.
+- Every challenge left shares the block words Isla hasn't spelled yet: words left ÷ challenges left. Starting at Slumber Hill that is about 23 words each. A skipped beat or side quest just moves its words into later challenges, and the Fireworks Finale takes whatever is still left, so one trip to the end spells all 400.
+- These words ignore the One/Two/Three Bee mix in Settings, and the tier tag reads "District list".
+- Each scene still plays its 12 steps: on a long list some words move the scene on and the rest charge it up with sparkles. Tap-to-choose scenes only ask for a tap on the words that move them on.
+- After the finale, replaying any of these challenges gives 12 random block words for practice.
+
+The earlier chapters keep the school-list plan in `js/plan.js`.
 
 ## Cast
 - Mischa Moonbat
@@ -68,11 +79,11 @@ The captions are in `js/story.js`.
 |------|-------|
 | `js/w_home.js` | home |
 | `js/w_meadow.js` | river meadow |
-| `js/w_town.js` | Sprinkleton and the Jubilee |
+| `js/w_town.js` | Sprinkleton and the Jubilee (parade floats, harbor sky lanterns) |
 | `js/w_sky.js` | cloud kennel |
 | `js/w_park.js` | park |
-| `js/w_slumber.js` | Slumber Hill by day and the observatory at night |
-| `js/w_castle.js` | Grudge Castle, which blooms back into color |
+| `js/w_slumber.js` | Slumber Hill by day; the observatory, candy planets and fallen wishes at night |
+| `js/w_castle.js` | Grudge Castle (portrait hall, candy tower stairs), which blooms back into color |
 
 `js/sweet.js` holds the shared candy props.
 

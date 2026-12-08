@@ -62,7 +62,8 @@ window.SPELL = (function () {
     var missed = load("isla10-missed", {}), rev = Object.keys(missed).filter(function (w) { return WORDS.indexOf(w) >= 0 && okTier(w) && opts.plan.indexOf(w) < 0; });
     rev.sort(function (a, b) { return missed[b] - missed[a]; });
     shuffle(rev.slice(0, 6)).slice(0, Math.min(2, rev.length)).forEach(function (w) { out.push(w); tag[w] = "review"; });
-    opts.plan.forEach(function (w) { if (okTier(w) && out.indexOf(w) < 0) { out.push(w); tag[w] = "story"; } });
+    opts.plan.forEach(function (w) { if ((opts.block || okTier(w)) && out.indexOf(w) < 0) { out.push(w); tag[w] = opts.block ? "bee" : "story"; } });
+    if (opts.block) return { words: shuffle(out), tag: tag };   // district words: all of them, whatever the mix
     var fresh = shuffle(WORDS.filter(function (w) { return okTier(w) && !sn[w] && out.indexOf(w) < 0; }));
     var extra = opts.unseen || 0;   // the finale gathers words that were never spelled
     fresh.slice(0, extra).forEach(function (w) { out.push(w); tag[w] = "new"; });
@@ -192,7 +193,7 @@ window.SPELL = (function () {
   function run(o) {
     S = o.settings; running = true;
     var total = o.total || 10, done = 0, combo = 0, misses = 0, asked = -1;
-    var P = pick(total, { pool: o.pool, mix: o.mix, plan: o.plan, words: o.words, unseen: o.unseen, min: o.min }), queue = P.words.slice(), missedOnce = {};
+    var P = pick(total, { pool: o.pool, mix: o.mix, plan: o.plan, block: o.block, words: o.words, unseen: o.unseen, min: o.min }), queue = P.words.slice(), missedOnce = {};
     if (o.plan || o.words) total = P.words.length;
     helpName = o.helpName || "Second Look"; power = o.keepPower ? power : 0;
     document.body.classList.add("spelling");
@@ -207,10 +208,10 @@ window.SPELL = (function () {
       if (done >= total || !running) return Promise.resolve();
       var word = queue.shift(); cur = word;
       typed = ""; lenHint = S.showCount ? word.length : 0; locked = true; setInput(false); drawPower();
-      $("tierTag").textContent = TIER_NAMES[tierOf(word)] + (P.tag[word] === "review" ? " · Review" : P.tag[word] === "story" ? " · Story word" : P.tag[word] === "new" ? " · New word" : "");
+      $("tierTag").textContent = TIER_NAMES[tierOf(word)] + (P.tag[word] === "review" ? " · Review" : P.tag[word] === "story" ? " · Story word" : P.tag[word] === "new" ? " · New word" : P.tag[word] === "bee" || (window.BLOCK && BLOCK.has[word]) ? " · District list" : "");
       $("tierTag").className = "tier " + tierOf(word);
       drawTyped(); setClue(""); showCard("ready", "");
-      var before = (o.beforeWord && asked !== done) ? (asked = done, Promise.resolve(o.beforeWord(done))) : Promise.resolve();
+      var before = (o.beforeWord && asked !== done) ? (asked = done, Promise.resolve(o.beforeWord(done, total))) : Promise.resolve();
       return before.then(function () {
         if (!running) return;
         setMsg("Look carefully...", "look");
@@ -226,7 +227,7 @@ window.SPELL = (function () {
             var cheers = ["Brilliant!", "Perfect!", "Amazing!", "You got it!", "Wonderful!", "Spot on!", "Superb!", "Fantastic!"];
             setMsg(cheers[Math.floor(Math.random() * cheers.length)] + (combo >= 3 ? ' <span class="combo">' + combo + " in a row!</span>" : ""), "yay");
             noteRight(word); pips(done, total); foeBar(done / total); drawPower();
-            return o.onCorrect(done, word, combo).then(function () { return sleep(250); });
+            return o.onCorrect(done, word, combo, total).then(function () { return sleep(250); });
           }
           combo = 0; misses++; power = Math.max(0, power - 1);
           drawTyped("bad"); AUDIO.sfx("wrong"); noteMiss(word); drawPower();

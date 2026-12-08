@@ -262,6 +262,69 @@ KIT.register("slumber", function () {
   });
   W.ticks.push(function (t, dt) { choir.forEach(function (st) { if (st.visible) CAST.animate(st, dt); }); });
 
+  // ======================================================================== stars C. the planet parade (east sky)
+  var PY = hills(8, -30), PLAN = new T.Group(); scene.add(PLAN);
+  var PCOL = [["#ff9ac8", "#ffe0ee"], ["#ffd06a", "#fff4c8"], ["#8ad8ff", "#e0f6ff"], ["#b89aff", "#efe4ff"], ["#8ae0a8", "#e4ffee"], ["#ffb08a", "#fff0e4"]];
+  var planets = [];
+  for (k = 0; k < 12; k++) {
+    var pr = 0.9 + (k * 7 % 5) * 0.22, pc = PCOL[k % 6], pg = new T.Group();
+    pg.position.set(34 + (k % 3) * 2.5, PY + 8.5 + Math.cos((k - 5.5) / 5.5 * 1.2) * 6, -36 + (k - 5.5) * 3.4);
+    pg.add(mesh(C.sphere(pr, 24, 16), new T.MeshStandardMaterial({ map: S.stripes(pc[0], pc[1], 6 + k % 4, false), roughness: 0.55, emissive: pc[0], emissiveIntensity: 0.25 })));
+    if (k % 3 === 1) { var ring = mesh(new T.TorusGeometry(pr * 1.6, pr * 0.12, 8, 36), std(PCOL[(k + 2) % 6][0], { e: PCOL[(k + 2) % 6][0], ei: 0.35 })); ring.rotation.x = 1.25; pg.add(ring); }
+    [-1, 1].forEach(function (s2) { pg.add(mesh(C.sphere(pr * 0.12, 8, 6), new T.MeshBasicMaterial({ color: "#2a1a3a" }), -pr * 0.93, pr * 0.18, s2 * pr * 0.32)); });
+    var smile = mesh(new T.TorusGeometry(pr * 0.22, pr * 0.04, 6, 12, Math.PI), new T.MeshBasicMaterial({ color: "#2a1a3a" }), -pr * 0.95, -pr * 0.12, 0); smile.rotation.set(0, -H, Math.PI); pg.add(smile);
+    var pgl = C.glowSprite(pc[0], pr * 4.5, 0.35); pg.add(pgl);
+    pg.userData.home = pg.position.clone(); PLAN.add(pg); planets.push(pg);
+  }
+  var conga = false;
+  W.ticks.push(function (t, dt) {
+    if (!PLAN.visible) return;
+    planets.forEach(function (pg, q) { if (!pg.visible) return; pg.rotation.y += dt * 0.4; var h = pg.userData.home; pg.position.y = h.y + Math.sin(t * 1.4 + q) * 0.35 + (conga ? Math.sin(t * 3 + q * 0.7) * 0.9 : 0); pg.position.z = h.z + (conga ? Math.sin(t * 1.5 + q * 0.5) * 1.2 : 0); });
+  });
+  var stS3 = K.reveal(W, {
+    items: planets, at: [8, -30], face: [36, PY + 10, -36], cam: [-1.5, PY + 3.0, -25, 36, PY + 12.5, -36], lift: 0, sfx: "sing", color: "#fff0c8",
+    on: function (it, kk) { it.visible = true; it.scale.setScalar(Math.max(0.001, C.easeOut(kk) * (1 + Math.sin(kk * Math.PI) * 0.3))); it.rotation.y = kk * 7; },
+    win: function () { conga = true; AUDIO.sfx("fanfare"); return wait(1.6); },
+    reset: function () { conga = false; }, done: function () { conga = true; },
+  });
+
+  // ======================================================================== stars D. catch the falling wishes (west hill)
+  var WISHES = [[-15, -34], [-19, -33], [-23, -36], [-16, -39], [-21, -44.5], [-25.5, -40], [-13, -43], [-18, -46], [-27, -35], [-24, -47], [-14, -37.5], [-29, -42]];
+  var wishes = WISHES.map(function (p, q) {
+    var g = new T.Group(); g.position.set(p[0], hills(p[0], p[1]) + 0.8, p[1]);
+    var st = mesh(CAST.puffyStar(0.45, 0.22, 0.12, 0.08), std(S.BRIGHT[q % 8], { r: 0.35, e: S.BRIGHT[q % 8], ei: 0.55 })); st.rotation.x = -0.35; st.scale.setScalar(1.6); g.add(st);
+    g.add(C.glowSprite("#fff4c0", 2.6, 0.5)); g.userData.home = g.position.clone();
+    scene.add(g); return g;
+  });
+  var WH = K.whack(W, wishes, { label: "Tap the GLOWING wish!", again: "Not that one! Find the wish that's glowing brightest.", color: "#fffad0", r: 1.3, gs: 3.6 });
+  var JAR = V(-20, hills(-20, -39.5), -39.5), jar = new T.Group(); jar.position.copy(JAR); jar.scale.setScalar(1.7); scene.add(jar);
+  var glass = mesh(new T.CylinderGeometry(0.62, 0.55, 1.4, 24, 1, true), new T.MeshStandardMaterial({ color: "#e8f4ff", transparent: true, opacity: 0.32, roughness: 0.1, side: T.DoubleSide }), 0, 0.7, 0); jar.add(glass);
+  jar.add(mesh(new T.CylinderGeometry(0.55, 0.55, 0.06, 24), std("#c8d8f0", { r: 0.2 }), 0, 0.03, 0));
+  jar.add(mesh(new T.CylinderGeometry(0.48, 0.5, 0.22, 24), std("#ff9ad0", { r: 0.5 }), 0, 1.5, 0));
+  var jarGlow = C.glowSprite("#fff0a0", 2.6, 0); jarGlow.position.y = 0.7; jar.add(jarGlow);
+  var jarLight = new T.PointLight("#ffe08a", 0, 14, 1.6); jarLight.position.y = 1; jar.add(jarLight);
+  var jarBits = [];
+  for (k = 0; k < 12; k++) { var jb = mesh(CAST.puffyStar(0.14, 0.07, 0.04, 0.02), std(S.BRIGHT[k % 8], { e: S.BRIGHT[k % 8], ei: 0.7 }), (r() - 0.5) * 0.6, 0.2 + k * 0.09, (r() - 0.5) * 0.6); jb.visible = false; jar.add(jb); jarBits.push(jb); }
+  function jarLevel(n) { jarBits.forEach(function (b, q) { b.visible = q < n; }); jarGlow.material.opacity = n / 12 * 0.9; jarLight.intensity = n / 12 * 1.6; }
+  K.round(W, JAR.x, JAR.z, 0.8);
+  W.ticks.push(function (t) { jarBits.forEach(function (b, q) { if (b.visible) b.rotation.y = t * (1 + q % 3) + q; }); wishes.forEach(function (g, q) { if (g.visible && g.parent === scene) g.children[0].rotation.y = Math.sin(t * 1.5 + q) * 0.4; }); });
+  var stS4 = K.stage(W, {
+    at: [-9.6, -30.4], face: [-20, PY, -40], cam: [-4, hills(-4, -18) + 19, -18, -20, hills(-20, -40) + 2, -38],
+    choose: function () { return WH.choose(); },
+    target: function () { var q = WH.current || WH.free()[0]; return q ? q.it.position.clone().add(V(0, 0.4, 0)) : JAR.clone().add(V(0, 1.4, 0)); },
+    hit: function (i) {
+      var q = WH.current || WH.free()[0]; if (!q) { jarLevel(i); return wait(0.3); }
+      q.done = true; WH.current = null;
+      var g = q.it, from = g.position.clone(), to = JAR.clone().add(V(0, 2.6, 0)); AUDIO.sfx("whoosh");
+      return tw(0.9, function (u) { g.position.lerpVectors(from, to, C.ease(u)); g.position.y += Math.sin(u * Math.PI) * 3; g.scale.setScalar(1 - u * 0.6); g.rotation.y = u * 8; }).then(function () {
+        g.visible = false; g.position.copy(g.userData.home); g.scale.setScalar(1); jarLevel(i); AUDIO.sfx("star"); C.burst(scene, to, { color: "#fff0a0", n: 40, speed: 3.5 });
+      });
+    },
+    win: function () { AUDIO.sfx("chord"); C.burst(scene, JAR.clone().add(V(0, 2, 0)), { color: "#fff4c0", n: 120, speed: 6, grav: 0 }); return wait(1.0); },
+    reset: function () { WH.reset(); wishes.forEach(function (g) { g.visible = true; g.position.copy(g.userData.home); g.scale.setScalar(1); }); jarLevel(0); },
+    done: function () { WH.finish(); wishes.forEach(function (g) { g.visible = false; }); jarLevel(12); },
+  });
+
   // ---- the two sets: a sleepy afternoon, and a starry night
   var TIMES = {
     day: { top: "#8a8ae8", mid: "#f0c0e8", bot: "#ffe4d0", stars: 0, hemi: 0.58, sunI: 0.95, sunC: "#ffe8d4", fog: "#f4d8f0", sunSize: 1.4, lamps: 0 },
@@ -272,16 +335,19 @@ KIT.register("slumber", function () {
   var lamp = new T.PointLight("#c8b8ff", 0, 60, 1.5); lamp.position.set(OBS.x, 16, OBS.z + 6); scene.add(lamp); W.lamps = [lamp];
   function daySet(s) {
     K.retime(W, TIMES.day); clouds.forEach(function (c) { c.visible = true; }); SKY.visible = false; choir.forEach(function (st) { st.visible = false; }); moon.visible = moonGlow.visible = false;
+    PLAN.visible = false; jar.visible = false; wishes.forEach(function (g) { g.visible = false; });
     bed.visible = true; sleeper.visible = s === 0; balloon.visible = true; if (s < 2) balloon.position.copy(FIELD);
   }
   function starSet(s) {
-    K.retime(W, TIMES.night); SKY.visible = true; choir.forEach(function (st) { st.visible = s >= 1; }); moon.visible = moonGlow.visible = true;
+    K.retime(W, TIMES.night); SKY.visible = true; choir.forEach(function (st) { st.visible = s >= 3; }); moon.visible = moonGlow.visible = true;
+    if (stC.done) stC.done();   // the balloon ride's storm puffs are long gone by night
+    PLAN.visible = s >= 1; jar.visible = s >= 2; if (s !== 2) wishes.forEach(function (g) { g.visible = false; }); else wishes.forEach(function (g, q) { g.visible = !WH.items[q].done; });
     sleeper.visible = false; balloon.visible = true; balloon.position.copy(LAND); setFill(1); clouds.forEach(function (c) { c.visible = false; });
   }
   var LS = [[-14, 8], [18, 12], [-24, -12], [26, -10], [-8, -30], [12, -30], [-30, 4]];
   W.sets = {
     day: { stages: [stA, stB, stC], spawn: { x: 0, z: 18, face: Math.PI }, letterSpots: LS, hatSpot: [-30, -26], setStage: daySet, look: { bloom: 0.36, vig: 0.26, warm: 0.03 } },
-    stars: { stages: [stS1, stS2], spawn: { x: OBS.x + 4, z: OBS.z + 16, face: Math.PI }, letterSpots: [[-12, -36], [14, -38], [-18, -48], [18, -50], [-6, -22], [8, -24], [-26, -30]], hatSpot: [-20, -40], setStage: starSet, look: { bloom: 0.6, vig: 0.36, warm: -0.02 } },
+    stars: { stages: [stS1, stS3, stS4, stS2], spawn: { x: OBS.x + 4, z: OBS.z + 16, face: Math.PI }, letterSpots: [[-12, -36], [14, -38], [-18, -48], [18, -50], [-6, -22], [8, -24], [-26, -30]], hatSpot: [-20, -40], setStage: starSet, look: { bloom: 0.6, vig: 0.36, warm: -0.02 } },
   };
   W.stages = W.sets.day.stages; W.spawn = W.sets.day.spawn; W.letterSpots = LS; W.hatSpot = W.sets.day.hatSpot; W.setStage = daySet; W.look = W.sets.day.look;
   W.objs = { bed: bed, sleeper: sleeper, balloon: balloon, obs: obs, SKY: SKY, choir: choir, setFill: setFill, setTime: function (n) { K.retime(W, TIMES[n]); }, FIELD: FIELD, LAND: LAND, moon: moon };

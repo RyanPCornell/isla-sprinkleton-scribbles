@@ -25,6 +25,32 @@ window.GAME = (function () {
   function SW() { return W.stages[P.stage || 0]; }
   function totalStars() { return Object.keys(P.stars).reduce(function (s, k) { return s + P.stars[k]; }, 0); }
 
+  // ---------------------------------------------------------------- the 2027 district words (js/block.js)
+  // From Slumber Hill on, every challenge spells block-1 words. The challenges that are
+  // left share the words Isla hasn't spelled yet, so the last one finishes the block.
+  var BLOCK_FROM = STORY.WORLDS.map(function (w) { return w.id; }).indexOf("slumber");
+  function inBlock() { return !!window.BLOCK && !P.done && P.world >= BLOCK_FROM; }
+  function shuffleA(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function beatsAhead() {   // story-beat words in scenes Isla hasn't reached yet
+    var out = {};
+    for (var wi = P.world; wi < NW; wi++) {
+      var w = STORY.WORLDS[wi], lines = wi > P.world ? (w.arrive || []).slice() : [];
+      w.stages.forEach(function (st, si) { if (wi > P.world || si >= (P.stage || 0)) lines = lines.concat(st.start || [], st.after || []); });
+      lines.forEach(function (L) { if (L[0] === "!") out[L[1]] = true; });
+    }
+    return out;
+  }
+  function blockLeft() { var sn = SPELL.seen(), ah = beatsAhead(); return BLOCK.order.filter(function (w) { return !sn[w] && !ah[w]; }); }
+  function challengesLeft() { var n = 0; for (var wi = P.world; wi < NW; wi++) n += STORY.WORLDS[wi].stages.length - (wi === P.world ? (P.stage || 0) : 0); return Math.max(1, n); }
+  function blockWords() {
+    var pool = blockLeft(), left = challengesLeft();
+    var out = pool.slice(0, left <= 1 ? pool.length : Math.ceil(pool.length / left));
+    if (out.length < 12) out = out.concat(shuffleA(BLOCK.order.filter(function (w) { return out.indexOf(w) < 0; })).slice(0, 12 - out.length));   // all spelled: practice
+    return out;
+  }
+  function blockFew(n) { var pool = blockLeft(); return pool.length >= n ? pool.slice(pool.length - n) : pool.concat(shuffleA(BLOCK.order.slice()).filter(function (w) { return pool.indexOf(w) < 0; }).slice(0, n - pool.length)); }
+  window.__block = { words: blockWords, left: blockLeft, challenges: challengesLeft, ahead: beatsAhead };
+
   // ---------------------------------------------------------------- Isla and the team
   var isla = CHARS.buildIsla();
   var M = CAST.build();
@@ -249,21 +275,30 @@ window.GAME = (function () {
     wideSlots = false; mode = "title"; SPELL.abort(); document.body.classList.remove("picking");
     title.enter(); document.body.className = "title"; updateTitleButtons(); AUDIO.play("title");
   }
-  // the Word Tracker: all 450 words, gold once they've been spelled
+  // the Word Tracker: the district block first, then the school list; gold once spelled
   function drawWords() {
-    var sn = SPELL.seen(), box = $("wordList"), all = 0; box.innerHTML = "";
-    ["one", "two", "three"].forEach(function (k) {
-      var list = TIERS[k], got = list.filter(function (w) { return sn[w]; }).length; all += got;
-      var h = document.createElement("h3"); h.textContent = TIER_NAMES[k] + " · " + got + " of " + list.length; box.appendChild(h);
-      var bar = document.createElement("div"); bar.className = "bar"; bar.innerHTML = '<i style="width:' + (got / list.length * 100) + '%"></i>'; box.appendChild(bar);
-      var wl = document.createElement("div"); wl.className = "wl";
-      list.slice().sort().forEach(function (w) { var s = document.createElement("span"); s.textContent = w; if (sn[w]) s.className = "got"; wl.appendChild(s); });
-      box.appendChild(wl);
+    var sn = SPELL.seen(), box = $("wordList"); box.innerHTML = "";
+    var B = window.BLOCK, groups = [];
+    if (B) groups.push({ title: "2027 District List · Block " + B.id, tiers: { one: B.one, two: B.two, three: B.three } });
+    groups.push({ title: "School Spelling Bee List", tiers: { one: TIERS.one.filter(function (w) { return !B || !B.has[w]; }), two: TIERS.two.filter(function (w) { return !B || !B.has[w]; }), three: TIERS.three.filter(function (w) { return !B || !B.has[w]; }) } });
+    var sums = [];
+    groups.forEach(function (G) {
+      var gt = document.createElement("h2"); gt.textContent = G.title; gt.style.cssText = "margin:14px 0 4px;font-size:1.15em"; box.appendChild(gt);
+      var gotAll = 0, nAll = 0;
+      ["one", "two", "three"].forEach(function (k) {
+        var list = G.tiers[k], got = list.filter(function (w) { return sn[w]; }).length; gotAll += got; nAll += list.length;
+        var h = document.createElement("h3"); h.textContent = TIER_NAMES[k] + " · " + got + " of " + list.length; box.appendChild(h);
+        var bar = document.createElement("div"); bar.className = "bar"; bar.innerHTML = '<i style="width:' + (got / Math.max(1, list.length) * 100) + '%"></i>'; box.appendChild(bar);
+        var wl = document.createElement("div"); wl.className = "wl";
+        list.slice().sort(function (a, b) { return a.toLowerCase().localeCompare(b.toLowerCase()); }).forEach(function (w) { var sp = document.createElement("span"); sp.textContent = w; if (sn[w]) sp.className = "got"; wl.appendChild(sp); });
+        box.appendChild(wl);
+      });
+      sums.push(G.title.split(" · ")[0].replace("2027 ", "") + ": " + gotAll + " of " + nAll);
     });
-    $("wordSum").textContent = all + " of " + WORDS.length + " spelled.";
+    $("wordSum").textContent = sums.join("  ·  ") + " spelled.";
   }
   function updateTitleButtons() {
-    var sn0 = SPELL.seen(); $("wordCount").textContent = WORDS.filter(function (w) { return sn0[w]; }).length + " / " + WORDS.length;
+    var sn0 = SPELL.seen(), bl = window.BLOCK ? BLOCK.order : WORDS; $("wordCount").textContent = bl.filter(function (w) { return sn0[w]; }).length + " / " + bl.length;
     var isNew = !P.introSeen && P.world === 0 && !P.letters.length;
     $("btnStartMain").textContent = isNew ? "Begin the Adventure" : P.done ? "Play Again" : "Continue";
     var wd = STORY.WORLDS[P.world];
@@ -486,7 +521,7 @@ window.GAME = (function () {
     encCam = { pos: at.clone().add(V(0.6, 3.0, 4.6)), look: at.clone().add(V(0, 0.8, 0)) };
     AUDIO.sfx("tap");
     return SPELL.run({ settings: S, total: 1, title: q.title + " (" + n + " of " + q.spots.length + ")", goal: "Spell the word to pick it up!", type: "puzzle", doneText: "Got it!",
-      pool: STORY.POOLS[q.world] || null,
+      pool: STORY.POOLS[q.world] || null, words: inBlock() ? blockFew(1) : null,
       onCorrect: function (i, word, combo) { return castLetters(word, at.clone().add(V(0, 0.8, 0)), combo); },
       onMiss: function () { return C.wait(0.3); } }).then(function () {
       encCam = null; mode = "explore"; document.body.className = "explore"; snapCam();
@@ -527,7 +562,7 @@ window.GAME = (function () {
     encCam = { pos: isla.position.clone().add(V(2.6, 3.4, 5)), look: at.clone().add(V(0, 1.2, 0)) };
     return say([[q.giver, "Would you spell a few words with me? Just for fun. Five words!"]]).then(function () {
       AUDIO.play("mischief");
-      return SPELL.run({ settings: S, total: 5, title: "A Favor for " + STORY.NAMES[q.giver], goal: "Five words, just for fun!", type: "puzzle", doneText: "Thank you, Isla!",
+      return SPELL.run({ settings: S, total: 5, title: "A Favor for " + STORY.NAMES[q.giver], goal: "Five words, just for fun!", type: "puzzle", doneText: "Thank you, Isla!", words: inBlock() ? blockFew(5) : null,
         onCorrect: function (i, word, combo) { return castLetters(word, at.clone().add(V(0, 1.4, 0)), combo).then(function () { C.burst(W.scene, at.clone().add(V(0, 1.6, 0)), { color: "#ffe68a", n: 40, speed: 5 }); AUDIO.sfx("place"); }); },
         onMiss: function () { return C.wait(0.4); } });
     }).then(function (res) {
@@ -697,18 +732,25 @@ window.GAME = (function () {
           return MATH.run({ title: D.enc.title, problems: D.enc.problems,
             onCorrect: function (i, ans) { var tgt = E.target(i - 1); return Promise.all([castLetters(ans, tgt, i), assist(tgt, E.assister ? E.assister(i - 1) : null)]).then(function () { shake = 0.12; return E.hit(i); }); } });
         });
+        var blk = inBlock(), VIS = E.steps || 12, lastVis = 0;
         return SPELL.run({
           settings: S, title: D.enc.title, goal: D.enc.goal, foe: D.enc.foe, type: D.enc.type, doneText: D.enc.done,
           pool: D.enc.pool ? STORY.POOLS[D.enc.pool] : null, mix: D.enc.mix, helpName: helper,
-          plan: (window.PLAN || {})[D.enc.plan] || [], unseen: D.enc.unseen, min: D.enc.min,
-          begin: E.begin, beforeWord: E.choose,
-          onCorrect: function (i, word, combo) {
+          plan: blk ? blockWords() : (window.PLAN || {})[D.enc.plan] || [], block: blk, unseen: blk ? 0 : D.enc.unseen, min: D.enc.min,
+          begin: E.begin,
+          // tap-to-choose scenes only ask for a tap on the words that move the scene on
+          beforeWord: E.choose ? function (d, total) { if (blk && total > VIS && Math.floor((d + 1) * VIS / total) <= lastVis) return null; return E.choose(d); } : null,
+          onCorrect: function (i, word, combo, total) {
             if (W.onWord) W.onWord(word);
-            var tgt = E.target(i - 1);
+            // a long word list still plays the scene's 12 steps: some words move it on, the rest charge it up
+            var step = i, moves = true;
+            if (blk && total > VIS) { step = Math.floor(i * VIS / total); moves = step > lastVis; if (moves) lastVis = step; }
+            var tgt = E.target(moves ? step - 1 : lastVis);
             var helperId = D.enc.assists ? D.enc.assists[(i - 1) % D.enc.assists.length] : E.assister ? E.assister(i - 1) : null;
             if (D.enc.moves && E.target) KIT.flashLabel(W.scene, D.enc.moves[(i - 1) % D.enc.moves.length], tgt.clone().add(V(0, 2.2, 0)), STORY.COLORS[helperId] || "#fff4c8", 7);
             return Promise.all([castLetters(word, tgt, combo), assist(tgt, helperId)]).then(function () {
-              shake = D.enc.type === "battle" ? 0.35 : 0.12; return E.hit(i);
+              if (!moves) { C.burst(W.scene, tgt, { color: "#fff0a8", n: 26, speed: 3, grav: 0 }); AUDIO.sfx("place", i); return C.wait(0.25); }
+              shake = D.enc.type === "battle" ? 0.35 : 0.12; return E.hit(step);
             });
           },
           onMiss: function () {

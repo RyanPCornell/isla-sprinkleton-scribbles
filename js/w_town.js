@@ -296,6 +296,74 @@ KIT.register("town", function () {
     win: function () { for (var q = 0; q < 6; q++) (function (q) { setTimeout(function () { firework(q + 20); }, q * 260); })(q); return wait(2.6); },
   });
 
+  // ======================================================================== jubilee B. the rainbow parade
+  // Twelve candy floats roll in from the harbor road and around the square.
+  var PR = 11.6, floats = [], pgrp = new T.Group(); scene.add(pgrp);
+  function floatTop(q, col) {
+    var g = new T.Group(), kind = q % 6;
+    if (kind === 0) { var d = mesh(new T.TorusGeometry(0.55, 0.28, 12, 24), std("#ffb8dc", { r: 0.5 }), 0, 0.8, 0); g.add(d); }   // a donut
+    else if (kind === 1) { g.add(mesh(new T.CylinderGeometry(0.5, 0.38, 0.5, 16), std("#c8a0ff"), 0, 0.5, 0)); g.add(mesh(C.sphere(0.55, 16, 10), std("#fff4f8"), 0, 0.95, 0)); g.add(mesh(C.sphere(0.13, 8, 6), std("#ff4a6a"), 0, 1.5, 0)); }   // a cupcake
+    else if (kind === 2) { var st = mesh(CAST.puffyStar(0.6, 0.3, 0.16, 0.08), std("#ffd84a", { e: "#ffc020", ei: 0.4 }), 0, 1.0, 0); g.add(st); }   // a star
+    else if (kind === 3) { g.add(mesh(new T.CylinderGeometry(0.06, 0.06, 1.2, 6), std("#ffffff"), 0, 0.8, 0)); var lp = mesh(new T.CylinderGeometry(0.55, 0.55, 0.16, 24), new T.MeshStandardMaterial({ map: S.stripes(col, "#ffffff", 8, true), roughness: 0.4 }), 0, 1.5, 0); lp.rotation.x = H; g.add(lp); }   // a lollipop
+    else if (kind === 4) { [-0.35, 0, 0.35].forEach(function (x, n) { g.add(mesh(C.sphere(0.32, 12, 10), std(S.BRIGHT[(q + n * 2) % 8]), x, 0.7 + (n === 1 ? 0.3 : 0), 0)); }); }   // gumdrops
+    else { g.add(mesh(new T.ConeGeometry(0.45, 1.0, 14), std("#ffe8c8"), 0, 0.7, 0)); g.add(mesh(C.sphere(0.42, 14, 10), std("#ff9ad0"), 0, 1.3, 0)); }   // an ice cream cone
+    return g;
+  }
+  for (k = 0; k < 12; k++) {
+    var fl = new T.Group(), col = S.BRIGHT[k % 8];
+    fl.add(mesh(new T.BoxGeometry(1.6, 0.5, 2.2), new T.MeshStandardMaterial({ map: S.stripes(col, "#fff4f8", 6, false), roughness: 0.5 }), 0, 0.55, 0));
+    [[-0.85, -0.7], [0.85, -0.7], [-0.85, 0.7], [0.85, 0.7]].forEach(function (w2) { var wh = mesh(new T.CylinderGeometry(0.28, 0.28, 0.14, 14), std("#ffffff"), w2[0], 0.28, w2[1]); wh.rotation.z = H; fl.add(wh); });
+    var top = floatTop(k, col); top.position.y = 0.8; fl.add(top);
+    var bl = S.balloon(S.BRIGHT[(k + 3) % 8], 1.4); bl.position.set(0.6, 0.8, -0.8); bl.scale.setScalar(0.7); fl.add(bl);
+    fl.userData.a = Math.PI / 2 + 0.3 + k / 12 * Math.PI * 2 * 0.92; fl.scale.setScalar(1.6); fl.visible = false; pgrp.add(fl); floats.push(fl);
+  }
+  function ringPos(a) { return V(Math.cos(a) * PR, 0, Math.sin(a) * PR); }
+  function parkFloat(fl, kk) {   // kk 0..1: from the harbor road (south) round the ring to its spot
+    var a0 = Math.PI / 2, a1 = fl.userData.a, u = C.ease(kk);
+    if (u < 0.25) { var z = C.lerp(24, PR, u / 0.25); fl.position.set(0, 0, z); fl.rotation.y = Math.PI; }
+    else { var a = C.lerp(a0, a1, (u - 0.25) / 0.75); fl.position.copy(ringPos(a)); fl.rotation.y = -a; }
+    fl.position.y = Math.abs(Math.sin(kk * 30)) * 0.06;
+  }
+  var paradeOn = false;
+  W.ticks.push(function (t) { if (!paradeOn) return; floats.forEach(function (fl, q) { if (!fl.visible) return; var a = fl.userData.a + t * 0.12; fl.position.copy(ringPos(a)); fl.rotation.y = -a; fl.position.y = Math.abs(Math.sin(t * 6 + q)) * 0.05; }); });
+  var stJP = K.stage(W, {
+    at: [-2.6, 5.6], face: [0, 1, -6], cam: [0, 15, 14.5, 0, 4, -6],
+    target: function (q) { var fl = floats[q % 12]; return ringPos(fl.userData.a).add(V(0, 1.4, 0)); },
+    hit: function (i) {
+      var fl = floats[(i - 1) % 12]; fl.visible = true; AUDIO.sfx("whoosh");
+      return tw(1.4, function (u) { parkFloat(fl, u); }).then(function () { AUDIO.sfx("place", i); C.burst(scene, fl.position.clone().add(V(0, 1.6, 0)), { color: S.BRIGHT[i % 8], n: 40, speed: 4 }); });
+    },
+    win: function () { paradeOn = true; AUDIO.sfx("fanfare"); return wait(1.6); },
+    reset: function () { paradeOn = false; floats.forEach(function (fl) { fl.visible = false; }); },
+    done: function () { paradeOn = true; floats.forEach(function (fl) { fl.visible = true; }); },
+  });
+
+  // ======================================================================== jubilee C. the sky lanterns
+  var skyL = [], lgrp = new T.Group(); scene.add(lgrp);
+  for (k = 0; k < 12; k++) {
+    var lg = new T.Group(), lc = ["#ffb070", "#ff9ac8", "#ffd86a", "#ffa0a0"][k % 4];
+    var paperL = mesh(new T.CylinderGeometry(0.42, 0.3, 0.9, 12, 1, true), new T.MeshStandardMaterial({ color: lc, emissive: lc, emissiveIntensity: 0.9, transparent: true, opacity: 0.92, side: T.DoubleSide, roughness: 0.8 }), 0, 0, 0); lg.add(paperL);
+    lg.add(mesh(new T.CylinderGeometry(0.42, 0.42, 0.04, 12), std("#fff4e0"), 0, 0.45, 0));
+    var lgl = C.glowSprite("#ffd890", 2.4, 0.7); lg.add(lgl);
+    var la = k / 12 * Math.PI * 2;
+    lg.userData.to = V((k - 5.5) * 2.6 + Math.sin(la) * 1.2, 5.5 + (k % 4) * 1.5 + Math.abs(k - 5.5) * 0.35, 38 + (k % 3) * 4);   // out over the harbor
+    lg.visible = false; lgrp.add(lg); skyL.push(lg);
+  }
+  var lanternsUp = false;
+  W.ticks.push(function (t) { if (!lgrp.visible) return; skyL.forEach(function (lg, q) { if (!lg.visible || !lg.userData.up) return; lg.position.y = lg.userData.to.y + Math.sin(t * 0.8 + q) * 0.3; lg.rotation.y = t * 0.3 + q; }); });
+  var stJL = K.stage(W, {
+    at: [0.4, 22.4], face: [0, 6, 40], cam: [-1.6, 2.8, 17.2, 0, 8.6, 40],
+    target: function (q) { return skyL[q % 12].userData.to.clone(); },
+    hit: function (i) {
+      var lg = skyL[(i - 1) % 12], from = V((i % 2 ? 1.0 : -1.0), 0.6, HARBOR + 1.5); lg.visible = true; lg.userData.up = false; AUDIO.sfx("sing", 72 + (i % 6) * 2);
+      return tw(1.6, function (u) { lg.position.lerpVectors(from, lg.userData.to, C.easeOut(u)); lg.position.y = C.lerp(from.y, lg.userData.to.y, u); lg.position.x += Math.sin(u * 6) * 0.4 * (1 - u); lg.scale.setScalar(0.6 + u * 0.4); })
+        .then(function () { lg.userData.up = true; C.burst(scene, lg.position.clone(), { color: "#ffe0a0", n: 30, speed: 2.5, grav: 0 }); });
+    },
+    win: function () { lanternsUp = true; AUDIO.sfx("chord"); return wait(1.4); },
+    reset: function () { lanternsUp = false; skyL.forEach(function (lg) { lg.visible = false; lg.userData.up = false; }); },
+    done: function () { lanternsUp = true; skyL.forEach(function (lg) { lg.visible = true; lg.userData.up = true; lg.position.copy(lg.userData.to); lg.scale.setScalar(1); }); },
+  });
+
   // ---- the two sets
   var TIMES = {
     gray: { top: "#8aa0c0", mid: "#c8d0dc", bot: "#e8e4e8", stars: 0, hemi: 0.5, sunI: 0.9, sunC: "#f4f0f0", fog: "#e0e0e8", sunSize: 0.6, lamps: 0 },
@@ -304,11 +372,13 @@ KIT.register("town", function () {
   };
   function townStage(s) {
     party.visible = false; lect.visible = false; stage2.visible = false;
+    pgrp.visible = false; lgrp.visible = false;
     bis.visible = s < 2; grumps.forEach(function (g) { g.visible = s === 2 ? !g.userData.gone : false; });
     K.retime(W, s === 0 ? TIMES.gray : TIMES.day);
   }
   function jubileeStage(s) {
     party.visible = true; lect.visible = true; stage2.visible = true; bis.visible = false;
+    pgrp.visible = true; lgrp.visible = true;
     grumps.forEach(function (g) { g.visible = false; });
     houses.forEach(function (h) { S.gray(h, 0); }); bdViv.set(1);
     layers.forEach(function (g) { g.visible = true; g.position.y = g.userData.y; }); cherry.visible = true; candles.forEach(function (c) { c.visible = true; });
@@ -317,7 +387,7 @@ KIT.register("town", function () {
   var LETTERS = [[-8, 6], [9, -7], [-12, -8], [13, 8], [0, -14], [-14, 1], [6, 12]];
   W.sets = {
     town: { stages: [stA, stB, stC], spawn: { x: 0, z: 24, face: Math.PI }, letterSpots: LETTERS, hatSpot: [-11, 11], setStage: townStage, look: { bloom: 0.32, vig: 0.26 } },
-    jubilee: { stages: [stJA, stJB], spawn: { x: 0, z: 24, face: Math.PI }, letterSpots: LETTERS, hatSpot: [11, -11], setStage: jubileeStage, look: { bloom: 0.5, vig: 0.3, warm: 0.03 },
+    jubilee: { stages: [stJA, stJP, stJL, stJB], spawn: { x: 0, z: 24, face: Math.PI }, letterSpots: LETTERS, hatSpot: [11, -11], setStage: jubileeStage, look: { bloom: 0.5, vig: 0.3, warm: 0.03 },
       enter: function () { painted = 12; } },
   };
   W.stages = W.sets.town.stages; W.spawn = W.sets.town.spawn; W.letterSpots = LETTERS; W.hatSpot = W.sets.town.hatSpot; W.setStage = townStage;
